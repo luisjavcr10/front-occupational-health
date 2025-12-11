@@ -1,0 +1,491 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== CONFIGURACIÓN Y ADMINISTRACIÓN ====================
+
+model Clinica {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @db.VarChar(255)
+  ruc       String   @unique @db.VarChar(11)
+  direccion String?  @db.Text
+  telefono  String?  @db.VarChar(20)
+  email     String?  @db.VarChar(100)
+  logoUrl   String?  @map("logo_url") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("clinica")
+}
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  nombre      String    @unique @db.VarChar(50)
+  descripcion String?   @db.Text
+  permisos    Json      @default("{}")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  usuarios    Usuario[]
+
+  @@map("roles")
+}
+
+model Usuario {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique @db.VarChar(50)
+  email        String    @unique @db.VarChar(100)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  nombre       String    @db.VarChar(100)
+  apellido     String    @db.VarChar(100)
+  dni          String    @unique @db.VarChar(8)
+  telefono     String?   @db.VarChar(20)
+  rolId        Int?      @map("rol_id")
+  rol          Role?     @relation(fields: [rolId], references: [id], onDelete: SetNull)
+  activo       Boolean   @default(true)
+  ultimoLogin  DateTime? @map("ultimo_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relaciones
+  admisionesRegistradas Admision[]         @relation("UsuarioRegistro")
+  examenesAsignados     AdmisionExamen[]   @relation("MedicoExamen")
+  historiasClinicas     HistoriaClinica[]
+  resultadosExamen      ResultadoExamen[]
+  muestrasRecibidas     LaboratorioMuestra[] @relation("UsuarioRecepcion")
+  conceptosAptitud      ConceptoAptitud[]
+  pagosRegistrados      Pago[]
+
+  @@map("usuarios")
+}
+
+// ==================== EMPRESAS Y PACIENTES ====================
+
+model Empresa {
+  id              Int        @id @default(autoincrement())
+  ruc             String     @unique @db.VarChar(11)
+  razonSocial     String     @map("razon_social") @db.VarChar(255)
+  direccion       String?    @db.Text
+  telefono        String?    @db.VarChar(20)
+  email           String?    @db.VarChar(100)
+  contactoNombre  String?    @map("contacto_nombre") @db.VarChar(100)
+  contactoTelefono String?   @map("contacto_telefono") @db.VarChar(20)
+  activo          Boolean    @default(true)
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  // Relaciones
+  pacientes  Paciente[]
+  admisiones Admision[]
+  facturas   Factura[]
+
+  @@map("empresas")
+}
+
+model Paciente {
+  id              Int        @id @default(autoincrement())
+  dni             String     @unique @db.VarChar(8)
+  nombre          String     @db.VarChar(100)
+  apellido        String     @db.VarChar(100)
+  fechaNacimiento DateTime   @map("fecha_nacimiento") @db.Date
+  sexo            String     @db.VarChar(1)
+  telefono        String?    @db.VarChar(20)
+  email           String?    @db.VarChar(100)
+  direccion       String?    @db.Text
+  empresaId       Int?       @map("empresa_id")
+  empresa         Empresa?   @relation(fields: [empresaId], references: [id], onDelete: SetNull)
+  cargo           String?    @db.VarChar(100)
+  area            String?    @db.VarChar(100)
+  fotoUrl         String?    @map("foto_url") @db.VarChar(255)
+  huellaDactilar  Bytes?     @map("huella_dactilar")
+  activo          Boolean    @default(true)
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  // Relaciones
+  documentos        DocumentoPaciente[]
+  admisiones        Admision[]
+  historiasClinicas HistoriaClinica[]
+  facturas          Factura[]
+
+  @@map("pacientes")
+}
+
+model DocumentoPaciente {
+  id            Int      @id @default(autoincrement())
+  pacienteId    Int      @map("paciente_id")
+  paciente      Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  tipoDocumento String   @map("tipo_documento") @db.VarChar(50)
+  nombreArchivo String   @map("nombre_archivo") @db.VarChar(255)
+  urlArchivo    String   @map("url_archivo") @db.VarChar(255)
+  descripcion   String?  @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("documentos_paciente")
+}
+
+// ==================== ADMISIONES ====================
+
+model TipoExamen {
+  id              Int              @id @default(autoincrement())
+  codigo          String           @unique @db.VarChar(20)
+  nombre          String           @db.VarChar(100)
+  descripcion     String?          @db.Text
+  categoria       String?          @db.VarChar(50)
+  precio          Decimal          @default(0) @db.Decimal(10, 2)
+  duracionMinutos Int              @default(30) @map("duracion_minutos")
+  requiereAyuno   Boolean          @default(false) @map("requiere_ayuno")
+  indicaciones    String?          @db.Text
+  activo          Boolean          @default(true)
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  // Relaciones
+  admisionExamenes  AdmisionExamen[]
+  resultadosExamen  ResultadoExamen[]
+  facturaDetalles   FacturaDetalle[]
+
+  @@map("tipo_examen")
+}
+
+model Admision {
+  id                Int              @id @default(autoincrement())
+  codigo            String           @unique @db.VarChar(20)
+  pacienteId        Int              @map("paciente_id")
+  paciente          Paciente         @relation(fields: [pacienteId], references: [id])
+  empresaId         Int?             @map("empresa_id")
+  empresa           Empresa?         @relation(fields: [empresaId], references: [id], onDelete: SetNull)
+  usuarioRegistroId Int?             @map("usuario_registro_id")
+  usuarioRegistro   Usuario?         @relation("UsuarioRegistro", fields: [usuarioRegistroId], references: [id], onDelete: SetNull)
+  tipoEvaluacion    String           @map("tipo_evaluacion") @db.VarChar(50)
+  fechaAdmision     DateTime         @map("fecha_admision") @db.Date
+  horaAdmision      DateTime?        @map("hora_admision") @db.Time()
+  motivo            String?          @db.Text
+  observaciones     String?          @db.Text
+  estado            String           @default("Pendiente") @db.VarChar(20)
+  subtotal          Decimal          @default(0) @db.Decimal(10, 2)
+  igv               Decimal          @default(0) @db.Decimal(10, 2)
+  total             Decimal          @default(0) @db.Decimal(10, 2)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  // Relaciones
+  examenes          AdmisionExamen[]
+  historiasClinicas HistoriaClinica[]
+  conceptosAptitud  ConceptoAptitud[]
+  facturas          Factura[]
+
+  @@map("admisiones")
+}
+
+model AdmisionExamen {
+  id              Int            @id @default(autoincrement())
+  admisionId      Int            @map("admision_id")
+  admision        Admision       @relation(fields: [admisionId], references: [id], onDelete: Cascade)
+  tipoExamenId    Int            @map("tipo_examen_id")
+  tipoExamen      TipoExamen     @relation(fields: [tipoExamenId], references: [id])
+  fechaProgramada DateTime       @map("fecha_programada")
+  horaInicio      DateTime?      @map("hora_inicio") @db.Time()
+  horaFin         DateTime?      @map("hora_fin") @db.Time()
+  consultorio     String?        @db.VarChar(50)
+  medicoId        Int?           @map("medico_id")
+  medico          Usuario?       @relation("MedicoExamen", fields: [medicoId], references: [id], onDelete: SetNull)
+  estado          String         @default("Programado") @db.VarChar(20)
+  observaciones   String?        @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  // Relaciones
+  muestras LaboratorioMuestra[]
+
+  @@map("admision_examenes")
+}
+
+// ==================== HISTORIA CLÍNICA ====================
+
+model HistoriaClinica {
+  id                     Int       @id @default(autoincrement())
+  pacienteId             Int       @map("paciente_id")
+  paciente               Paciente  @relation(fields: [pacienteId], references: [id])
+  admisionId             Int?      @map("admision_id")
+  admision               Admision? @relation(fields: [admisionId], references: [id])
+  medicoId               Int?      @map("medico_id")
+  medico                 Usuario?  @relation(fields: [medicoId], references: [id], onDelete: SetNull)
+  fechaConsulta          DateTime  @map("fecha_consulta") @db.Date
+  horaConsulta           DateTime? @map("hora_consulta") @db.Time()
+  motivoConsulta         String?   @map("motivo_consulta") @db.Text
+  antecedentesPersonales String?   @map("antecedentes_personales") @db.Text
+  antecedentesFamiliares String?   @map("antecedentes_familiares") @db.Text
+  antecedentesLaborales  String?   @map("antecedentes_laborales") @db.Text
+  antecedentesPatologicos String?  @map("antecedentes_patologicos") @db.Text
+  alergias               String?   @db.Text
+  medicacionActual       String?   @map("medicacion_actual") @db.Text
+  peso                   Decimal?  @db.Decimal(5, 2)
+  talla                  Decimal?  @db.Decimal(5, 2)
+  imc                    Decimal?  @db.Decimal(4, 2)
+  presionArterial        String?   @map("presion_arterial") @db.VarChar(20)
+  frecuenciaCardiaca     Int?      @map("frecuencia_cardiaca")
+  frecuenciaRespiratoria Int?      @map("frecuencia_respiratoria")
+  temperatura            Decimal?  @db.Decimal(4, 2)
+  saturacionOxigeno      Int?      @map("saturacion_oxigeno")
+  examenFisicoGeneral    String?   @map("examen_fisico_general") @db.Text
+  examenFisicoRegional   String?   @map("examen_fisico_regional") @db.Text
+  diagnostico            String?   @db.Text
+  diagnosticoCie10       String?   @map("diagnostico_cie10") @db.VarChar(20)
+  tratamiento            String?   @db.Text
+  recomendaciones        String?   @db.Text
+  observaciones          String?   @db.Text
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  // Relaciones
+  adjuntos          HistoriaClinicaAdjunto[]
+  resultadosExamen  ResultadoExamen[]
+
+  @@map("historia_clinica")
+}
+
+model HistoriaClinicaAdjunto {
+  id                Int             @id @default(autoincrement())
+  historiaClinicaId Int             @map("historia_clinica_id")
+  historiaClinica   HistoriaClinica @relation(fields: [historiaClinicaId], references: [id], onDelete: Cascade)
+  nombreArchivo     String          @map("nombre_archivo") @db.VarChar(255)
+  nombreOriginal    String          @map("nombre_original") @db.VarChar(255)
+  tipoArchivo       String?         @map("tipo_archivo") @db.VarChar(50)
+  urlArchivo        String          @map("url_archivo") @db.VarChar(255)
+  tamanoBytes       Int?            @map("tamano_bytes")
+  descripcion       String?         @db.Text
+  tipoDocumento     String?         @map("tipo_documento") @db.VarChar(50)
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  @@map("historia_clinica_adjuntos")
+}
+
+model ResultadoExamen {
+  id                Int             @id @default(autoincrement())
+  historiaClinicaId Int             @map("historia_clinica_id")
+  historiaClinica   HistoriaClinica @relation(fields: [historiaClinicaId], references: [id], onDelete: Cascade)
+  tipoExamenId      Int             @map("tipo_examen_id")
+  tipoExamen        TipoExamen      @relation(fields: [tipoExamenId], references: [id])
+  medicoId          Int?            @map("medico_id")
+  medico            Usuario?        @relation(fields: [medicoId], references: [id], onDelete: SetNull)
+  fechaRealizacion  DateTime        @default(now()) @map("fecha_realizacion")
+  resultado         Json
+  conclusion        String?         @db.VarChar(50)
+  observaciones     String?         @db.Text
+  archivoAdjuntoUrl String?         @map("archivo_adjunto_url") @db.VarChar(255)
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  @@map("resultados_examen")
+}
+
+// ==================== LABORATORIO ====================
+
+model LaboratorioMuestra {
+  id                   Int            @id @default(autoincrement())
+  admisionExamenId     Int            @map("admision_examen_id")
+  admisionExamen       AdmisionExamen @relation(fields: [admisionExamenId], references: [id])
+  codigoMuestra        String         @unique @map("codigo_muestra") @db.VarChar(50)
+  tipoMuestra          String?        @map("tipo_muestra") @db.VarChar(50)
+  fechaRecepcion       DateTime       @map("fecha_recepcion")
+  fechaProcesamiento   DateTime?      @map("fecha_procesamiento")
+  fechaEntrega         DateTime?      @map("fecha_entrega")
+  estado               String         @default("Recibida") @db.VarChar(20)
+  temperaturaRecepcion Decimal?       @map("temperatura_recepcion") @db.Decimal(4, 2)
+  condicionesMuestra   String?        @map("condiciones_muestra") @db.VarChar(50)
+  usuarioRecepcionId   Int?           @map("usuario_recepcion_id")
+  usuarioRecepcion     Usuario?       @relation("UsuarioRecepcion", fields: [usuarioRecepcionId], references: [id], onDelete: SetNull)
+  observaciones        String?        @db.Text
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+
+  // Relaciones
+  resultados LaboratorioResultado[]
+
+  @@map("laboratorio_muestras")
+}
+
+model LaboratorioResultado {
+  id                 Int                @id @default(autoincrement())
+  muestraId          Int                @map("muestra_id")
+  muestra            LaboratorioMuestra @relation(fields: [muestraId], references: [id], onDelete: Cascade)
+  nombreAnalisis     String             @map("nombre_analisis") @db.VarChar(100)
+  resultado          String             @db.VarChar(255)
+  unidad             String?            @db.VarChar(50)
+  valoresReferencia  String?            @map("valores_referencia") @db.VarChar(100)
+  estado             String             @default("Normal") @db.VarChar(20)
+  metodo             String?            @db.VarChar(100)
+  observaciones      String?            @db.Text
+  validado           Boolean            @default(false)
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  @@map("laboratorio_resultados")
+}
+
+// ==================== CONCEPTO DE APTITUD ====================
+
+model ConceptoAptitud {
+  id                Int       @id @default(autoincrement())
+  codigo            String    @unique @db.VarChar(20)
+  admisionId        Int       @map("admision_id")
+  admision          Admision  @relation(fields: [admisionId], references: [id])
+  medicoId          Int       @map("medico_id")
+  medico            Usuario   @relation(fields: [medicoId], references: [id])
+  tipoEvaluacion    String    @map("tipo_evaluacion") @db.VarChar(50)
+  puestoTrabajo     String?   @map("puesto_trabajo") @db.VarChar(100)
+  riesgosExpuestos  String?   @map("riesgos_expuestos") @db.Text
+  concepto          String    @db.VarChar(30)
+  restricciones     String?   @db.Text
+  recomendaciones   String?   @db.Text
+  observaciones     String?   @db.Text
+  fechaEmision      DateTime  @map("fecha_emision") @db.Date
+  fechaVencimiento  DateTime? @map("fecha_vencimiento") @db.Date
+  firmaDigitalUrl   String?   @map("firma_digital_url") @db.VarChar(255)
+  codigoVerificacion String?  @map("codigo_verificacion") @db.VarChar(50)
+  estado            String    @default("Borrador") @db.VarChar(20)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("conceptos_aptitud")
+}
+
+// ==================== FACTURACIÓN ====================
+
+model Factura {
+  id                     Int              @id @default(autoincrement())
+  numeroFactura          String           @unique @map("numero_factura") @db.VarChar(20)
+  tipoComprobante        String           @map("tipo_comprobante") @db.VarChar(20)
+  admisionId             Int?             @map("admision_id")
+  admision               Admision?        @relation(fields: [admisionId], references: [id])
+  empresaId              Int?             @map("empresa_id")
+  empresa                Empresa?         @relation(fields: [empresaId], references: [id])
+  pacienteId             Int?             @map("paciente_id")
+  paciente               Paciente?        @relation(fields: [pacienteId], references: [id])
+  clienteTipoDocumento   String?          @map("cliente_tipo_documento") @db.VarChar(10)
+  clienteNumeroDocumento String?          @map("cliente_numero_documento") @db.VarChar(15)
+  clienteNombre          String?          @map("cliente_nombre") @db.VarChar(255)
+  clienteDireccion       String?          @map("cliente_direccion") @db.Text
+  subtotal               Decimal          @db.Decimal(10, 2)
+  igv                    Decimal          @db.Decimal(10, 2)
+  total                  Decimal          @db.Decimal(10, 2)
+  moneda                 String           @default("PEN") @db.VarChar(3)
+  fechaEmision           DateTime         @map("fecha_emision") @db.Date
+  fechaVencimiento       DateTime?        @map("fecha_vencimiento") @db.Date
+  estado                 String           @default("Pendiente") @db.VarChar(20)
+  sunatEnviado           Boolean          @default(false) @map("sunat_enviado")
+  sunatAceptado          Boolean          @default(false) @map("sunat_aceptado")
+  pdfUrl                 String?          @map("pdf_url") @db.VarChar(255)
+  observaciones          String?          @db.Text
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  // Relaciones
+  detalles FacturaDetalle[]
+  pagos    Pago[]
+
+  @@map("facturas")
+}
+
+model FacturaDetalle {
+  id             Int         @id @default(autoincrement())
+  facturaId      Int         @map("factura_id")
+  factura        Factura     @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  tipoExamenId   Int?        @map("tipo_examen_id")
+  tipoExamen     TipoExamen? @relation(fields: [tipoExamenId], references: [id])
+  descripcion    String      @db.VarChar(255)
+  cantidad       Int         @default(1)
+  precioUnitario Decimal     @map("precio_unitario") @db.Decimal(10, 2)
+  subtotal       Decimal     @db.Decimal(10, 2)
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  @@map("factura_detalle")
+}
+
+model Pago {
+  id                Int      @id @default(autoincrement())
+  facturaId         Int      @map("factura_id")
+  factura           Factura  @relation(fields: [facturaId], references: [id])
+  monto             Decimal  @db.Decimal(10, 2)
+  fechaPago         DateTime @map("fecha_pago")
+  metodoPago        String   @map("metodo_pago") @db.VarChar(50)
+  referencia        String?  @db.VarChar(100)
+  banco             String?  @db.VarChar(50)
+  observaciones     String?  @db.Text
+  usuarioRegistroId Int?     @map("usuario_registro_id")
+  usuarioRegistro   Usuario? @relation(fields: [usuarioRegistroId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@map("pagos")
+}
+
+// ==================== INVENTARIO ====================
+
+model CategoriaInventario {
+  id          Int                  @id @default(autoincrement())
+  nombre      String               @db.VarChar(100)
+  descripcion String?              @db.Text
+  createdAt   DateTime             @default(now()) @map("created_at")
+  productos   ProductoInventario[]
+
+  @@map("categorias_inventario")
+}
+
+model ProductoInventario {
+  id               Int                    @id @default(autoincrement())
+  categoriaId      Int?                   @map("categoria_id")
+  categoria        CategoriaInventario?   @relation(fields: [categoriaId], references: [id])
+  codigo           String                 @unique @db.VarChar(50)
+  nombre           String                 @db.VarChar(100)
+  descripcion      String?                @db.Text
+  unidadMedida     String                 @map("unidad_medida") @db.VarChar(20)
+  stockMinimo      Int                    @default(10) @map("stock_minimo")
+  stockActual      Int                    @default(0) @map("stock_actual")
+  stockMaximo      Int?                   @map("stock_maximo")
+  precioUnitario   Decimal?               @map("precio_unitario") @db.Decimal(10, 2)
+  ubicacion        String?                @db.VarChar(50)
+  lote             String?                @db.VarChar(50)
+  fechaVencimiento DateTime?              @map("fecha_vencimiento") @db.Date
+  activo           Boolean                @default(true)
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+
+  // Relaciones
+  movimientos MovimientoInventario[]
+  alertas     AlertaStock[]
+
+  @@map("productos_inventario")
+}
+
+model MovimientoInventario {
+  id                  Int                @id @default(autoincrement())
+  productoId          Int                @map("producto_id")
+  producto            ProductoInventario @relation(fields: [productoId], references: [id])
+  tipoMovimiento      String             @map("tipo_movimiento") @db.VarChar(20)
+  cantidad            Int
+  stockAnterior       Int                @map("stock_anterior")
+  stockNuevo          Int                @map("stock_nuevo")
+  motivo              String?            @db.VarChar(100)
+  documentoReferencia String?            @map("documento_referencia") @db.VarChar(50)
+  observaciones       String?            @db.Text
+  fechaMovimiento     DateTime           @default(now()) @map("fecha_movimiento")
+
+  @@map("movimientos_inventario")
+}
+
+model AlertaStock {
+  id          Int                @id @default(autoincrement())
+  productoId  Int                @map("producto_id")
+  producto    ProductoInventario @relation(fields: [productoId], references: [id])
+  tipoAlerta  String             @map("tipo_alerta") @db.VarChar(50)
+  mensaje     String             @db.Text
+  leido       Boolean            @default(false)
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  @@map("alertas_stock")
+}
