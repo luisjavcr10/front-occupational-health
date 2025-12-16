@@ -42,7 +42,7 @@
               </svg>
             </div>
           </div>
-          <button @click="buscarPaciente" class="btn-primary">Buscar</button>
+          <button @click="buscarPaciente" class="btn-primary p-2 rounded">Buscar</button>
         </div>
 
         <!-- Paciente encontrado -->

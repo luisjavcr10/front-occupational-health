@@ -151,9 +151,17 @@ export default defineEventHandler(async (event) => {
             // Intentar con n8n primero (si está configurado y disponible)
             const n8nWebhook = config.n8nWebhookAdmision
 
+            // DEBUG: Mostrar valores de configuración
+            console.log('=== DEBUG n8n Config ===')
+            console.log('n8nWebhookAdmision value:', n8nWebhook)
+            console.log('n8nWebhookAdmision type:', typeof n8nWebhook)
+            console.log('Is empty string?:', n8nWebhook === '')
+            console.log('Full config:', JSON.stringify(config, null, 2))
+            console.log('========================')
+
             if (n8nWebhook && n8nWebhook !== '') {
                 try {
-                    console.log('Intentando webhook n8n:', n8nWebhook)
+                    console.log('>>> EJECUTANDO WEBHOOK n8n:', n8nWebhook)
                     const n8nResponse = await $fetch(n8nWebhook, {
                         method: 'POST',
                         timeout: 5000,

@@ -10,7 +10,7 @@
           Registro de pacientes, programación de citas y gestión de admisiones
         </p>
       </div>
-      <button @click="abrirModalNuevaAdmision" class="btn-primary">
+      <button @click="abrirModalNuevaAdmision" class="btn-primary p-2 rounded">
         <svg
           class="w-5 h-5 mr-2"
           fill="none"

@@ -7,7 +7,7 @@
         <h1 class="page-title">Inventario y Logística</h1>
         <p class="page-description">Control de insumos médicos y materiales</p>
       </div>
-      <button class="btn-primary">
+      <button class="btn-primary p-2 rounded">
         <svg
           class="w-5 h-5 mr-2"
           fill="none"

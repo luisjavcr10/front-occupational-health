@@ -74,7 +74,7 @@
             </div>
           </div>
           <div class="card-footer">
-            <button class="btn-primary">Guardar Cambios</button>
+            <button class="btn-primary p-2 rounded">Guardar Cambios</button>
           </div>
         </div>
 

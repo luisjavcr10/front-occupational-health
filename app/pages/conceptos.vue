@@ -9,7 +9,7 @@
           Generación y gestión de informes de aptitud laboral
         </p>
       </div>
-      <button class="btn-primary">
+      <button class="btn-primary p-2 rounded">
         <svg
           class="w-5 h-5 mr-2"
           fill="none"

@@ -7,7 +7,7 @@
         <h1 class="page-title">Facturación y Tesorería</h1>
         <p class="page-description">Gestión de facturas, boletas y pagos</p>
       </div>
-      <button class="btn-primary">
+      <button class="btn-primary p-2 rounded">
         <svg
           class="w-5 h-5 mr-2"
           fill="none"
