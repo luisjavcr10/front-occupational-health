@@ -22,8 +22,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Claves privadas (solo servidor) - usar NUXT_* prefix en .env
     databaseUrl: '', // NUXT_DATABASE_URL o DATABASE_URL
-    n8nWebhookAdmision: 'http://localhost:5678/webhook/nueva-admision', // NUXT_N8N_WEBHOOK_ADMISION
-    n8nWebhookAptitud: 'http://localhost:5678/webhook/concepto-aptitud-finalizado', // NUXT_N8N_WEBHOOK_APTITUD
+    n8nWebhookAdmision: process.env.NODE_ENV === 'development' ? 'http://localhost:5678/webhook/nueva-admision' : '/api/system/n8n/admision', // NUXT_N8N_WEBHOOK_ADMISION
+    n8nWebhookAptitud: process.env.NODE_ENV === 'development' ? 'http://localhost:5678/webhook/concepto-aptitud-finalizado' : '/api/system/n8n/aptitud', // NUXT_N8N_WEBHOOK_APTITUD
     jwtSecret: 'tu-secreto-jwt-super-seguro', // NUXT_JWT_SECRET
 
     // Claves públicas (cliente y servidor)
